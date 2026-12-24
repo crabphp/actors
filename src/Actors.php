@@ -149,6 +149,7 @@ final class Actors implements ActorsContract
         $loop = EventLoop::current();
         // One deadline for all of it: waiting for the reply channel counts against the timeout too.
         $deadline = self::now() + $timeout;
+        $given = $timeout;
         $id = bin2hex(random_bytes(8));
         $outgoing = null;
         if ($this->remote($actor, $key)) {
@@ -181,6 +182,7 @@ final class Actors implements ActorsContract
                     $key,
                     $data,
                     $timeout,
+                    $given,
                     $outgoing,
                 ): \Closure {
                     $this->waiting[$id] = static function (bool $replied, mixed $value) use (
@@ -193,8 +195,8 @@ final class Actors implements ActorsContract
                             ? $resume($value)
                             : $fail(new NoReply("{$actor} for \"{$key}\" did not reply: {$value}"));
                     };
-                    $timer = $loop->delay($timeout, static function () use ($fail, $actor, $key, $timeout): void {
-                        $fail(new NoReply("{$actor} for \"{$key}\" did not reply within {$timeout} seconds."));
+                    $timer = $loop->delay($timeout, static function () use ($fail, $actor, $key, $given): void {
+                        $fail(new NoReply("{$actor} for \"{$key}\" did not reply within {$given} seconds."));
                     });
                     $undo = function () use ($loop, $id, $timer, $outgoing): void {
                         unset($this->waiting[$id]);

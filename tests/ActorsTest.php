@@ -409,6 +409,19 @@ final class ActorsTest extends TestCase
         }
     }
 
+    public function testAnAskOfAnotherProcessNamesTheTimeoutItWasGiven(): void
+    {
+        $actors = new Actors(carrier: new SlowPublishingCarrier(hold: false));
+
+        $this->expectException(NoReply::class);
+        $this->expectExceptionMessage('did not reply within 0.05 seconds.');
+        try {
+            $actors->ask(Counter::class, 'a', 'add', timeout: 0.05);
+        } finally {
+            $actors->stop();
+        }
+    }
+
     public function testAMessageTheActorReturnsWithoutReplyingToIsRefused(): void
     {
         $actors = new Actors();
